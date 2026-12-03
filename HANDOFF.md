@@ -1,73 +1,59 @@
-# Session Handoff (2026-11-23, evening)
+# Session Handoff (2026-12-03, afternoon)
 
 Read this first in a new session, then `BUILD_PLAN.md` (task board), `PROJECT_OVERVIEW.md` (scope + decisions log), `docs/contract-auto-habits.md` (auto-habits + password reset rules) and `AGENTS.md` (Next 16: read `node_modules/next/dist/docs/` before Next-specific code).
 
 ## Where things stand
-- **User app: feature-complete on real data, waiting for the user's own end-to-end test.** Live: https://shiftly-two-kappa.vercel.app (auto-deploys from `main`; Vercel `adarz/shiftly`, region `sin1`). Repo: https://github.com/adarzhpathade/shiftly.
-- **The user and friends test it themselves, creating accounts with their own emails. Do NOT test it for them**; wait for their bug reports.
-- Production runs on real data: `DATA_SOURCE=real` is set on Vercel (2026-11-23).
-- **Deploy only by `git push` to main, never `vercel deploy` from this PC.** A CLI deploy once baked the local `.env` (`NEXT_PUBLIC_DEMO_MODE=1`) into production. A `.vercelignore` now blocks `.env*`.
-- Small cleanup: the auto-habits comment block in `src/data/index.ts` still says "No real implementations exist yet". It's stale.
-- Checks on main: `pnpm typecheck`, `pnpm lint`, `pnpm test` (~350), `pnpm build` pass. `src/server/habits/repository.test.ts` is a real-DB test that can time out on a cold Neon; re-run it alone.
+- **Adarsh's `main` branch (`88580cf`) is untouched.** Khushi's explicit rule: **never modify or merge into `main` without her explicit approval.**
+- **Live app:** https://shiftly-two-kappa.vercel.app (auto-deploys from `main` only; Vercel `adarz/shiftly`, region `sin1`, `DATA_SOURCE=real`). **Deploy only by `git push` to `main` (after approval), never `vercel deploy` from this PC.** `.vercelignore` blocks `.env*`.
+- **Two feature branches created today (2026-12-03):**
+  1. **`feat/khushi-changes`** (`dae0e24`, **PR #6 open**: https://github.com/adarzhpathade/shiftly/pull/6) — Skill Arcade (`/games`, `/games/[game]`) with 5 playable mini-games + Team Shift Goal, plus `15_000`ms timeout fix on `src/server/habits/repository.test.ts`. Waiting for Adarsh's review.
+  2. **`feat/manager-dashboard`** (current checked-out branch, pushed to `origin/feat/manager-dashboard`, **no PR yet**) — Desktop-first Manager Team Dashboard (`/manager`, `/manager/members/[id]`), waiting for Khushi's testing & review.
+- **Note on local dev server:** A dev server may still be running on `http://localhost:3000` from testing `/manager`. Always check port 3000 and stop any running Node/dev server before running `pnpm build`.
+- **Untracked PDFs in repo root:** `Shiftly_Project_Abstract.pdf`, `Shiftly_Research_Paper_IEEE.pdf`, `test.pdf` were already present locally—keep them out of git commits unless asked.
 
-## Done today
-| Area | What |
+## Done today (2026-12-03)
+| Branch | What |
 |---|---|
-| Backend (friends) | B4 leaderboard + B3 old habits (Khushi), M1 progress engine/gamification + M2 training/home (Mayur), B8 habit analyzer (Khushi, PR #5) |
-| Backend (agy workers, supervised by Sonnet) | W1 activity log + hooks (training, boss, quests, daily open; "Clock in today" quest), W2 forgot password (6-digit email code via Gmail SMTP: hashed, 15 min, 5 tries, 3/hour, no account leak), W3 weekly coach note (Groq free models, numbers-only prompt, cached per ISO week, rules fallback) |
-| Contract | Habits are fully automatic: discovered from `ActivityEvent` (3 days in 14 = detected; forming → building → solid; slipping/fading; insights; next habit to form). No manual add/edit/check-in. Additive migrations only |
-| UI (Sonnet) | Loaders (ShiftLoader "Shift Change", tinted Shimmer, Button `loading`, TypingBubble, context loaders); playful login ("Clock in to your [shift]", reacting buddy); register as an employee ID card stamped HIRED; `/forgot-password`; new Habits page, habit detail and Home habits strip |
-| Review fixes (lead) | Removed "fallback to first employee" in leaderboard and habits (twice), team leaderboard excludes managers, double-finish XP guard in training |
+| `feat/khushi-changes` (PR #6) | **Skill Arcade** (`/games`, `/games/[game]`): 5 playable mini-games (*Ticket Blitz*, *Fix the Reply*, *Calm the Meter*, *Tone Match*, *Streak Chest*), **Team Shift Goal** weekly co-op bar, `completeMiniGameAction` (`XpSource.CHALLENGE` in real DB + mock support, level-up celebrations), lightweight `loadGamePlayState` for `/games/[game]`, Home (`ArcadeTeaser`) & Training entry cards, `/games` mapped to `training` tab in `AppTabBar`, plus `15_000`ms timeout fix in `src/server/habits/repository.test.ts`. |
+| `feat/manager-dashboard` | **Manager Team Dashboard** (`/manager`, `/manager/members/[id]`): KPI cards (active 3d, avg score, habit consistency, inactive alert), weakest category highlight, 4-category breakdown, Team Assignments create/remove (`Assignment` table + mock store), filterable/searchable team roster, individual member drill-down (`MemberDetailScreen`), **Manager Console** link on Profile for `MANAGER`/`ADMIN`, and `Manager: Aarav` (`manager.a@shiftly.demo`) added to `DEMO_ACCOUNTS` on `/login`. |
+
+## Verification status
+- **`feat/khushi-changes` (`dae0e24`):** `pnpm typecheck`, `pnpm lint`, `pnpm test` (55/55 files, 385/385 tests), and `pnpm build` (29/29 routes) all passed.
+- **`feat/manager-dashboard`:** `pnpm typecheck`, `pnpm lint`, and `pnpm build` (29/29 routes, including `/manager` and `/manager/members/[id]`) passed. `pnpm test` passed 382/384 (including all 9 new manager tests in `src/lib/manager.test.ts`, `src/server/manager/actions.test.ts`, `src/features/manager/ManagerDashboard.test.tsx`, plus 19/19 in `ranking.test.ts` on re-run); `src/server/habits/repository.test.ts` timed out at 5008ms against live Neon because the `15_000`ms timeout fix is on `feat/khushi-changes` (not merged to `main` yet).
 
 ## Known gaps / next steps (in order)
-1. **Wait for the user's test results**, then fix the reported bugs (Sonnet for UI, agy workers for backend).
-2. **Glue (small):**
+1. **Wait for Khushi's review of `/manager` (`feat/manager-dashboard`):**
+   - Test locally at `http://localhost:3000/login` using `manager.a@shiftly.demo` / `demo1234` (or `admin@shiftly.demo` / `demo1234`).
+   - Apply any requested changes on `feat/manager-dashboard`, then open a PR to `main` for Adarsh when she asks.
+2. **Wait for Adarsh's review of PR #6 (`feat/khushi-changes`)** and merge only when explicitly approved.
+3. **Glue (small, from 2026-11-23 handoff):**
    - `HabitRepository.getCoachNote` in `src/server/habits/repository.ts` still returns the rules fallback: make it delegate to `getCoachNote` from `@/server/coach`.
    - Stage-up XP is paid when the Habits page is read (`getOverview`), not when activity happens. `ActivityRecordResult.stageUps` is still empty (`TODO(habits)` in `src/server/activity/repository.ts`). Wire the stage check into activity recording.
-3. The `src/data/index.ts` header comment and the `DATA_SOURCE=real` warning are stale (every repo is real now).
-4. Polish:
-   - show the daily boss limit on page load;
-   - push notifications (now "streak at risk" / "habit slipping");
-   - PWA offline + install;
-   - real photos/3D renders (`design/ai-render-prompts.md`, `src/components/ui/game-object-sources.ts`);
-   - Playwright e2e.
-5. **Admin/Manager panel** (A1–A4, desktop-first). Suggested split: Khushi = users/teams/assignments + team dashboard data; Mayur (or agy workers if he's away) = content (scenarios, badges, templates).
-6. Before submission:
-   - set `NEXT_PUBLIC_INTRO_ALWAYS` off;
-   - change demo passwords or close registration;
-   - fill `docs/` (report, diagrams ER/DFD/use case, PPT, viva notes).
+   - Clean up stale auto-habits comment block in `src/data/index.ts`.
+4. **Remaining Admin/Manager panel items (A1, A3, A4):**
+   - `A2` (Team dashboard + member detail + team assignments) is now built on `feat/manager-dashboard`.
+   - Still todo: Admin user/team management, scenario editor (`A3`), badges & habit templates management.
+5. **Polish & pre-submission:**
+   - Show the daily boss limit on page load; push notifications; PWA offline + install; real photos/3D renders (`design/ai-render-prompts.md`, `src/components/ui/game-object-sources.ts`); Playwright e2e.
+   - Before submission: set `NEXT_PUBLIC_INTRO_ALWAYS` off, change demo passwords or close registration, fill `docs/` (report, ER/DFD/use case, PPT, viva notes).
 
-## People
-- **Khushi** (`khushichouhan22`): Antigravity app (Gemini 3.8 Flash) on her laptop, continuing in the same chat. She receives full prompts that cover setup, the task, checks, commit, push and `gh pr create`. Briefs live in `tasks/friend/`. She has twice added a "fall back to another user" shortcut: always check for it.
-- **Mayur** (`mayur007y`): currently away. His briefs are in `tasks/mayur/`, and agy workers ran his work instead. His git email is now his real one.
-
-## How the user wants work done
-- **Opus (main session):** decisions, briefs, final approval only. Short replies.
-- **Delegate everything else to the cheapest subagent:** checks, PR review legwork, merges, commits, screenshots. The user reminded me about this on 2026-11-23.
-- **A subagent merges only after its report is read.** A Haiku merge without a report was flagged as "merge without review": verify-only agents must never push.
-- **Sonnet subagents write ALL frontend**, from the kit (`src/components/ui/` + README) and `design/style-preview.html`. The look is Klubi-inspired (cream/lime/lavender/maroon, soft 3D objects, loose hand-drawn stickers, [bracket] words); the user rejected flat thick-outline cartoon styles. References the user shows are for the idea only; always make it "our look".
-- **agy workers do only non-UI work.**
-  - Run them in separate git worktrees (`git worktree add ../shiftly-wN -b feat/x origin/main`), copying `.env` and `.agy/`, supervised by a Sonnet subagent that verifies, fixes with `agy -c`, commits and pushes the branch.
-  - Command: `agy -p "Read .agy/briefs/<NAME>.md and do the task exactly." --model gemini-3.8-flash-high --mode accept-edits --settings ".agy/worker-settings.json" --print-timeout 900s`. Escalate to `claude-sonnet-4-6`.
-  - Briefs live in `.agy/briefs/` (gitignored).
-- **Max 2 heavy agents at once.** Never build while a dev server runs. Dev servers use their own port and are always stopped (kill the leftover node process on the port if TaskStop doesn't).
-- **Every change:**
-  - typecheck, lint, test, build;
-  - hex/rgb only in `src/styles/` + `src/assets/`;
-  - no `next/navigation`/server/data imports in `src/features/`;
-  - secret-scan the diff;
-  - `git commit -F`; push; confirm the Vercel status is success.
-- **Cost stays ₹0:** free AI models, Gmail SMTP (not Resend: it needs an owned domain). Never print `.env`. Secrets go via the Vercel dashboard or the user's own terminal, never `!` commands with values.
+## People & workflow rules
+- **Khushi** (`khushichouhan22`): reviews and tests changes on feature branches first; never merge to `main` without explicit approval.
+- **UI & architecture rules:**
+  - Use design tokens only (`src/styles/tokens.css`, `src/components/ui/`); **no raw hex/rgb/named colors** outside `src/styles/` and `src/assets/`.
+  - Screens in `src/features/<feature>/` must **not** import `next/navigation`, `@/server/*`, or `@/data/*` (pass data & actions as props from `src/app/`).
+  - With `cacheComponents: true` in `next.config.ts`, wrap dynamic server page content (`requireViewer()`, `requireRole()`, DB reads) inside `<Suspense>`.
+  - When switching branches, clear stale `.next/dev` if `tsc --noEmit` reports missing route types from another branch.
+  - Never print `.env`; keep AI/email cost at ₹0 (Groq/OpenRouter free models, Gmail SMTP).
 
 ## Accounts and services
-- Demo logins (password `demo1234`): employee `aarohi@shiftly.demo`, admin `admin@shiftly.demo` (don't share the admin login publicly).
-- Neon `shiftly` (`lively-water-45253969`).
-- Groq free plan, OpenRouter free backup.
-- Gmail sender: `GMAIL_USER` / `GMAIL_APP_PASSWORD` in local `.env` and Vercel production.
-- The Vercel CLI is logged in and the folder is linked (`.vercel/`, `.env.local` are gitignored).
-- Vercel env (names): DATABASE_URL, DIRECT_URL, AUTH_SECRET, GROQ_*, OPENROUTER_API_KEY, AI_BASE_URL, AI_CUSTOMER_MODEL, AI_JUDGE_MODEL, AI_MODE=real, NEXT_PUBLIC_INTRO_ALWAYS=1, GMAIL_USER, GMAIL_APP_PASSWORD, DATA_SOURCE (to be set to `real`).
+- Demo logins (password `demo1234`):
+  - Employee: `aarohi@shiftly.demo`
+  - Manager (Support Team A): `manager.a@shiftly.demo`
+  - Admin: `admin@shiftly.demo` (don't share admin login publicly)
+- Neon `shiftly` (`lively-water-45253969`), Groq free plan, OpenRouter free backup, Gmail SMTP (`GMAIL_USER` / `GMAIL_APP_PASSWORD`), Vercel (`adarz/shiftly`).
 
-## Open questions for the user
+## Open questions (from 2026-11-23)
 - Are the buddy names (Sunny, Ace, Bowie, Cappy, Nerdy, Royal) and the intro headlines confirmed?
 - Show the demo-login helper on the live site? (Currently local only.)
-- The new "covers eyes" and "thumbs-up" buddy poses need the user's approval.
+- Are the "covers eyes" and "thumbs-up" buddy poses approved?
