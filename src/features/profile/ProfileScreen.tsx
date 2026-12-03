@@ -159,6 +159,24 @@ export function ProfileScreen({ profile, badges, quests, onSaveBuddy, logout }: 
             <section aria-label="Settings" className="mt-7">
               <SectionHead title="[Settings]" />
               <ul className="flex flex-col gap-2">
+                {(profile.role === "manager" || profile.role === "admin") && (
+                  <li>
+                    <Link
+                      href="/manager"
+                      className="flex items-center justify-between gap-3 rounded-[18px] bg-ink p-3.5 text-cream transition-transform duration-300 ease-spring active:scale-[0.99]"
+                    >
+                      <span className="min-w-0 flex-1">
+                        <b className="block text-[15px]">Manager Console</b>
+                        <small className="text-xs font-semibold text-cream/75">
+                          Team analytics, habit consistency &amp; assignments
+                        </small>
+                      </span>
+                      <span className="rounded-pill bg-lime px-3 py-1.5 text-xs font-extrabold text-ink">
+                        Open →
+                      </span>
+                    </Link>
+                  </li>
+                )}
                 <li className="flex items-center gap-3 rounded-[18px] bg-paper p-3.5">
                   <span className="min-w-0 flex-1">
                     <b className="block text-[15px]">Reminders</b>
