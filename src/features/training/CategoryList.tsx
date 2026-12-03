@@ -10,7 +10,13 @@ import {
 import type { Category } from "@/lib/types";
 import { TONE_BG, objectFor } from "./tones";
 
-export function CategoryList({ categories }: { categories: readonly Category[] }) {
+export function CategoryList({
+  categories,
+  afterCategories,
+}: {
+  categories: readonly Category[];
+  afterCategories?: React.ReactNode;
+}) {
   return (
     <main className="px-gutter pt-8">
       <p className="text-[13px] font-bold tracking-[0.06em] text-ink-soft uppercase">
@@ -80,6 +86,7 @@ export function CategoryList({ categories }: { categories: readonly Category[] }
           })}
         </Stagger>
       )}
+      {categories.length > 0 && afterCategories}
     </main>
   );
 }
