@@ -3,6 +3,7 @@
 import { Rise, Stagger } from "@/components/ui/Motion";
 import { ThemeColor } from "@/components/ui/ThemeColor";
 import type { HomeData, LeaderboardEntry } from "@/lib/types";
+import { ArcadeTeaser } from "./ArcadeTeaser";
 import { CategoryGrid } from "./CategoryGrid";
 import { HabitStrip } from "./HabitStrip";
 import { HomeHeader } from "./HomeHeader";
@@ -39,6 +40,9 @@ export function HomeScreen({ data, myRank }: HomeScreenProps) {
         </Rise>
         <Rise>
           <CategoryGrid categories={data.categories} />
+        </Rise>
+        <Rise>
+          <ArcadeTeaser />
         </Rise>
         <Rise>
           <HabitStrip habits={data.habits} />
