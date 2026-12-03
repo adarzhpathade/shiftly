@@ -35,10 +35,51 @@ async function loadTeamGoal(userId: string, fallbackTeamName: string, userWeekly
   };
 }
 
+export async function loadGamePlayState(
+  userId: string,
+): Promise<{ readonly streakDays: number; readonly chestClaimedToday: boolean }> {
+  const today = todayISO();
+
+  if (process.env.DATA_SOURCE === "real") {
+    try {
+      const { db } = await import("@/server/db");
+      const chestRef = `streak-chest:${today}`;
+      const [user, chestHit] = await Promise.all([
+        db.user.findUnique({
+          where: { id: userId },
+          select: { currentStreak: true },
+        }),
+        db.xpEvent.findFirst({
+          where: { userId, source: XpSource.CHALLENGE, refId: chestRef },
+          select: { id: true },
+        }),
+      ]);
+      return {
+        streakDays: user?.currentStreak ?? 0,
+        chestClaimedToday: Boolean(chestHit),
+      };
+    } catch {
+      return { streakDays: 0, chestClaimedToday: false };
+    }
+  }
+
+  const home = await homeRepo.getHome(userId);
+  return {
+    streakDays: home.streak,
+    chestClaimedToday: isMockChestClaimed(userId, today),
+  };
+}
+
 export async function loadGamesHub(userId: string): Promise<GamesHubSummary> {
   const today = todayISO();
-  const home = await homeRepo.getHome(userId);
-  const teamGoal = await loadTeamGoal(userId, home.user.teamName, home.user.xp);
+  const [home, teamGoalResult] = await Promise.all([
+    homeRepo.getHome(userId),
+    loadTeamGoal(userId, "", 0),
+  ]);
+  const teamGoal =
+    teamGoalResult.teamName === "Your team" && home.user.teamName
+      ? { ...teamGoalResult, teamName: home.user.teamName }
+      : teamGoalResult;
 
   let chestClaimedToday = false;
   let playsToday = 0;

@@ -5,7 +5,7 @@ import { MiniGameArena } from "@/features/games";
 import { isMiniGameKey } from "@/lib/games";
 import { requireViewer } from "@/server/auth/session";
 import { completeMiniGameAction } from "@/server/games/actions";
-import { loadGamesHub } from "@/server/games/load";
+import { loadGamePlayState } from "@/server/games/load";
 
 interface GamePlayPageProps {
   params: Promise<{ game: string }>;
@@ -18,13 +18,13 @@ async function GamePlayContent({ params }: GamePlayPageProps) {
   }
 
   const viewer = await requireViewer();
-  const summary = await loadGamesHub(viewer.id);
+  const state = await loadGamePlayState(viewer.id);
 
   return (
     <MiniGameArena
       gameKey={game}
-      streakDays={summary.streakDays}
-      chestClaimedToday={summary.chestClaimedToday}
+      streakDays={state.streakDays}
+      chestClaimedToday={state.chestClaimedToday}
       onFinish={completeMiniGameAction}
     />
   );
